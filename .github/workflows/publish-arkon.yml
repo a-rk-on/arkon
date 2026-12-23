@@ -1,0 +1,36 @@
+name: Publish arkon to PyPI (OIDC)
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  pypi-publish:
+    if: github.repository == 'a-rk-on/arkon'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Configure package name (arkon) & build wheel/sdist
+        run: |
+          rm -rf dist
+          python -m pip install --upgrade build
+          python - << 'PY'
+          import pathlib, re
+          p = pathlib.Path("pyproject.toml")
+          t = p.read_text("utf-8")
+          t = re.sub(r'^name\s*=.*', 'name = "arkon"', t, count=1, flags=re.M)
+          p.write_text(t, "utf-8")
+          PY
+          python -m build
+      - name: Publish to PyPI via Trusted Publisher OIDC
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true
